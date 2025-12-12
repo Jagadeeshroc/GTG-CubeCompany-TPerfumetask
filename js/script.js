@@ -1,48 +1,39 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const contactLinks = document.querySelectorAll('a[href="#contact-section"]');
-  const contactSection = document.getElementById("contact-section");
+  /* === 1. Reveal Hidden Sections on Link Click === */
+  const revealSection = (selector) => {
+    const section = document.querySelector(selector);
+    if (section) {
+      section.style.display = "block";
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
-  contactLinks.forEach((link) => {
-    link.addEventListener("click", (e) => {
-      e.preventDefault(); // Stop the default jump behavior
-
-      // 1. Show the section
-      contactSection.style.display = "block";
-
-      // 2. Smooth scroll to the section
-      contactSection.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+  document.querySelectorAll('a[href="#contact-section"]').forEach(link => {
+    link.addEventListener("click", e => {
+      e.preventDefault();
+      revealSection("#contact-section");
     });
   });
 
-  const blogLinks = document.querySelectorAll('a[href="#blog-section"]');
-    const blogSection = document.getElementById("blog-section");
-
-    blogLinks.forEach((link) => {
-        link.addEventListener("click", (e) => {
-            e.preventDefault(); 
-            
-            // Show the section
-            blogSection.style.display = "block";
-            
-            // Smooth scroll to it
-            blogSection.scrollIntoView({ behavior: "smooth", block: "start" });
-        });
+  document.querySelectorAll('a[href="#blog-section"]').forEach(link => {
+    link.addEventListener("click", e => {
+      e.preventDefault();
+      revealSection("#blog-section");
     });
-  /* --- 1. Mobile Menu --- */
+  });
+
+  /* === 2. Mobile Menu Toggle === */
   const hamburger = document.querySelector(".hamburger");
   const nav = document.querySelector(".nav");
 
-  hamburger.addEventListener("click", () => {
-    nav.classList.toggle("active");
-  });
+  if (hamburger && nav) {
+    hamburger.addEventListener("click", () => nav.classList.toggle("active"));
+  }
 
-  /* --- 2. Product Gallery --- */
+  /* === 3. Product Gallery === */
   const mainImage = document.getElementById("mainImage");
   const thumbs = document.querySelectorAll(".thumb");
-  // Placeholder Images Array - Replace with real paths
+
   const images = [
     "assets/3d-rendering-perfume-with-flowers.jpg",
     "assets/Frame_10000042257.png",
@@ -51,7 +42,14 @@ document.addEventListener("DOMContentLoaded", () => {
     "assets/front-view-fragrance-white-red-designed-transparent-light-desk.jpg",
     "assets/high-angle-view-essential-oil-surrounded-with-fresh-flowers-pink-background.jpg",
   ];
+
   let currentIndex = 0;
+
+  const updateGallery = () => {
+    if (!mainImage) return;
+    mainImage.src = images[currentIndex];
+    thumbs.forEach((thumb, i) => thumb.classList.toggle("active", i === currentIndex));
+  };
 
   window.setThumb = (index) => {
     currentIndex = index;
@@ -59,105 +57,90 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   window.changeSlide = (direction) => {
-    currentIndex += direction;
-    if (currentIndex < 0) currentIndex = images.length - 1;
-    if (currentIndex >= images.length) currentIndex = 0;
+    currentIndex = (currentIndex + direction + images.length) % images.length;
     updateGallery();
   };
 
-  function updateGallery() {
-    mainImage.src = images[currentIndex];
-    thumbs.forEach((thumb, index) => {
-      if (index === currentIndex) thumb.classList.add("active");
-      else thumb.classList.remove("active");
-    });
-  }
+  // Initialize gallery
+  updateGallery();
 
-  /* --- 3. Product Selection Logic (Add to Cart) --- */
+  /* === 4. Dynamic Add to Cart Button & Plan Toggle === */
   const addToCartBtn = document.getElementById("addToCartBtn");
   const singlePlan = document.getElementById("plan-single");
   const doublePlan = document.getElementById("plan-double");
   const form = document.getElementById("addToCartForm");
 
-  window.togglePlan = (plan) => {
-    // Toggle visual active classes
-    if (plan === "single") {
-      singlePlan.classList.add("active");
-      doublePlan.classList.remove("active");
-    } else {
-      singlePlan.classList.remove("active");
-      doublePlan.classList.add("active");
-    }
-    updateCartLink();
-  };
+  const updateCartButton = () => {
+    if (!addToCartBtn || !form) return;
 
-  function updateCartLink() {
-    // Logic:
-    // 1. Check which Subscription is selected
-    // 2. Check which Fragrance(s) inside that subscription are selected
-    // 3. Generate dummy link
-
-    const subType = document.querySelector(
-      'input[name="subscription"]:checked'
-    ).value;
+    const subType = form.querySelector('input[name="subscription"]:checked')?.value || "single";
+    let price = "$99.99";
     let url = "#";
-    let text = "";
-    let price = "";
 
     if (subType === "single") {
-      const scent = document.querySelector(
-        'input[name="fragrance_single"]:checked'
-      ).value;
+      const scent = form.querySelector('input[name="fragrance_single"]:checked')?.value || "original";
       url = `/cart/add?plan=single&scent=${scent}`;
-      price = "$99.99";
     } else {
-      const scent1 = document.querySelector(
-        'input[name="fragrance_double_1"]:checked'
-      ).value;
-      const scent2 = document.querySelector(
-        'input[name="fragrance_double_2"]:checked'
-      ).value;
+      const scent1 = form.querySelector('input[name="fragrance_double_1"]:checked')?.value || "original";
+      const scent2 = form.querySelector('input[name="fragrance_double_2"]:checked')?.value || "rose";
       url = `/cart/add?plan=double&scent1=${scent1}&scent2=${scent2}`;
       price = "$169.99";
     }
 
-    addToCartBtn.href = url;
     addToCartBtn.innerHTML = `Add to Cart - ${price}`;
-    console.log(`Updated Link: ${url}`); // For debugging
-  }
-
-  // Listen to all radio changes in the form to update link dynamically
-  form.addEventListener("change", updateCartLink);
-
-  /* --- 4. Count Up Animation --- */
-  const statsSection = document.querySelector("#stats-section");
-  const counters = document.querySelectorAll(".counter");
-  let started = false; // To ensure it only runs once
-
-  const startCounting = (entries, observer) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting && !started) {
-        started = true;
-        counters.forEach((counter) => {
-          const target = +counter.getAttribute("data-target");
-          const duration = 2000; // 2 seconds
-          const increment = target / (duration / 20); // 20ms refresh rate
-
-          let current = 0;
-          const timer = setInterval(() => {
-            current += increment;
-            if (current >= target) {
-              counter.innerText = target;
-              clearInterval(timer);
-            } else {
-              counter.innerText = Math.ceil(current);
-            }
-          }, 20);
-        });
-      }
-    });
+    addToCartBtn.href = url;
   };
 
-  const observer = new IntersectionObserver(startCounting, { threshold: 0.5 });
-  observer.observe(statsSection);
+  window.togglePlan = (plan) => {
+    if (singlePlan && doublePlan) {
+      singlePlan.classList.toggle("active", plan === "single");
+      doublePlan.classList.toggle("active", plan === "double");
+    }
+    updateCartButton();
+  };
+
+  // Update on any radio change
+  if (form) {
+    form.addEventListener("change", updateCartButton);
+    updateCartButton(); // Initial update
+  }
+
+  /* === 5. Stats Counter Animation (Intersection Observer) === */
+  const statsSection = document.querySelector("#stats-section");
+  const counters = document.querySelectorAll(".counter");
+
+  if (statsSection && counters.length) {
+    let animated = false;
+
+    const animateCounters = () => {
+      if (animated) return;
+      animated = true;
+
+      counters.forEach(counter => {
+        const target = +counter.dataset.target;
+        const duration = 2000;
+        const step = target / (duration / 16); // ~60fps
+        let value = 0;
+
+        const timer = setInterval(() => {
+          value += step;
+          if (value >= target) {
+            counter.textContent = target;
+            clearInterval(timer);
+          } else {
+            counter.textContent = Math.ceil(value);
+          }
+        }, 16);
+      });
+    };
+
+    const observer = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting) {
+        animateCounters();
+        observer.unobserve(statsSection);
+      }
+    }, { threshold: 0.5 });
+
+    observer.observe(statsSection);
+  }
 });
